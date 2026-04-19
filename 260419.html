@@ -1,0 +1,500 @@
+import React, { useState } from 'react';
+import { Train, Clock, ArrowRight, CheckCircle2, AlertCircle, RefreshCcw, Home, Store, PersonStanding, ArrowLeftRight, ShoppingBag, Timer } from 'lucide-react';
+
+const App = () => {
+  const [step, setStep] = useState(0);
+  const [inputs, setInputs] = useState({
+    variable: '',
+    shopNum: '', // 분자
+    shopDen: '', // 분모
+    result: ''
+  });
+  const [showFeedback, setShowFeedback] = useState(null);
+
+  // 문제 데이터
+  const problem = {
+    title: "수아의 기차 시간 미션!",
+    desc: "수아는 기차가 출발하기 전 1시간의 여유 시간 동안 상점에서 물건을 사 오려고 합니다. 물건을 사는 데 6분이 걸리고, 갈 때는 시속 4km, 올 때는 시속 5km로 걷는다면 역에서 최대 몇 km 떨어진 상점까지 갔다 올 수 있을까요?",
+    timeLimit: 1, 
+    shopMin: 6,
+    speedGo: 4,
+    speedBack: 5
+  };
+
+  const nextStep = () => {
+    setStep(step + 1);
+    setShowFeedback(null);
+  };
+
+  const reset = () => {
+    setStep(0);
+    setInputs({ variable: '', shopNum: '', shopDen: '', result: '' });
+    setShowFeedback(null);
+  };
+
+  const checkAnswer = (currentStep) => {
+    let isCorrect = false;
+    
+    if (currentStep === 1) {
+      isCorrect = inputs.variable.trim().toLowerCase() === 'x';
+    } else if (currentStep === 2) {
+      // 6/60 = 1/10
+      const n = parseInt(inputs.shopNum);
+      const d = parseInt(inputs.shopDen);
+      isCorrect = (n === 1 && d === 10);
+    } else if (currentStep === 3) {
+      isCorrect = inputs.result.trim() === '2';
+    }
+    
+    setShowFeedback(isCorrect ? 'success' : 'error');
+    if (isCorrect) {
+      setTimeout(() => nextStep(), 1000);
+    }
+  };
+
+  // 수학 공식을 예쁘게 보여주기 위한 컴포넌트
+  const Fraction = ({ top, bottom, className = "" }) => (
+    <div className={`inline-flex flex-col items-center justify-center align-middle mx-1 ${className}`}>
+      <div className="border-b-2 border-current px-2 text-sm md:text-base font-bold">{top}</div>
+      <div className="text-sm md:text-base font-bold">{bottom}</div>
+    </div>
+  );
+
+  // 분수 입력기 컴포넌트
+  const FractionInput = ({ numValue, denValue, onNumChange, onDenChange }) => (
+    <div className="inline-flex flex-col items-center gap-1 bg-white p-2 rounded-xl border-2 border-blue-200 shadow-inner">
+      <input 
+        type="number"
+        value={numValue}
+        onChange={(e) => onNumChange(e.target.value)}
+        className="w-12 h-10 text-center border-b-2 border-blue-100 focus:outline-none focus:border-blue-400 font-bold text-lg"
+        placeholder="분자"
+      />
+      <input 
+        type="number"
+        value={denValue}
+        onChange={(e) => onDenChange(e.target.value)}
+        className="w-12 h-10 text-center focus:outline-none focus:border-blue-400 font-bold text-lg"
+        placeholder="분모"
+      />
+    </div>
+  );
+
+  // 상황을 그림으로 보여주는 컴포넌트
+  const IllustrationScene = ({ step }) => {
+    switch (step) {
+      case 0: // 전체 상황
+        return (
+          <div className="bg-yellow-100/50 p-6 rounded-3xl mb-6 flex flex-col items-center relative overflow-hidden border border-yellow-200">
+            <div className="absolute top-2 left-2 bg-white/80 p-2 rounded-full flex items-center gap-1 shadow-sm">
+              <Timer className="w-5 h-5 text-red-500" />
+              <span className="text-sm font-bold text-red-600">남은 시간: 1시간</span>
+            </div>
+            <div className="flex items-center justify-between w-full max-w-md mt-8 relative z-10">
+              <div className="flex flex-col items-center">
+                <div className="bg-gray-200 p-3 rounded-2xl relative">
+                  <Train className="w-10 h-10 text-gray-700" />
+                  <span className="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 text-xs font-bold px-2 py-0.5 rounded-full">출발 대기</span>
+                </div>
+                <span className="text-sm font-bold mt-2 text-gray-600">기차역</span>
+              </div>
+              
+              <div className="flex-1 mx-4 border-b-4 border-dashed border-yellow-300 relative h-0 top-[-20px]">
+                <PersonStanding className="absolute -top-8 left-1/4 w-8 h-8 text-blue-500 animate-bounce" style={{ animationDuration: '2s' }} />
+                <div className="absolute top-2 left-1/2 -translate-x-1/2 text-xs font-bold text-yellow-700 bg-yellow-50 px-2 py-1 rounded-full border border-yellow-200">
+                  왕복 이동 + 쇼핑
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center relative">
+                 <div className="bg-orange-200 p-3 rounded-2xl relative">
+                  <Store className="w-10 h-10 text-orange-700" />
+                  <span className="absolute -top-2 -right-2 bg-orange-400 text-white text-xs font-bold px-2 py-0.5 rounded-full">6분 소요</span>
+                </div>
+                <span className="text-sm font-bold mt-2 text-gray-600">상점</span>
+              </div>
+            </div>
+          </div>
+        );
+      case 1: // 미지수 설정
+        return (
+          <div className="bg-green-100/50 p-8 rounded-3xl mb-6 flex items-center justify-center relative overflow-hidden border border-green-200">
+            <div className="flex items-center w-full max-w-md justify-between relative z-10">
+              <div className="flex flex-col items-center">
+                <Train className="w-10 h-10 text-gray-600 mb-2" />
+                <span className="text-sm font-bold text-gray-500">기차역</span>
+              </div>
+              <div className="flex-1 mx-4 relative flex items-center justify-center">
+                <ArrowLeftRight className="w-full h-6 text-green-400 absolute" />
+                <div className="bg-white px-4 py-2 rounded-xl border-2 border-green-400 text-2xl font-black text-green-600 z-10 shadow-sm">
+                  ? km
+                </div>
+              </div>
+              <div className="flex flex-col items-center">
+                <Store className="w-10 h-10 text-orange-600 mb-2" />
+                <span className="text-sm font-bold text-gray-500">상점</span>
+              </div>
+            </div>
+            <div className="absolute bottom-2 text-sm text-green-700 font-bold">이 거리를 무엇으로 부를까요?</div>
+          </div>
+        );
+      case 2: // 부등식 세우기 (타임라인)
+        return (
+          <div className="bg-blue-100/50 p-6 rounded-3xl mb-6 flex flex-col items-center relative overflow-hidden border border-blue-200">
+             <div className="absolute top-2 right-2 bg-white/80 p-2 rounded-full flex items-center gap-1 shadow-sm">
+              <Clock className="w-5 h-5 text-blue-500" />
+              <span className="text-sm font-bold text-blue-600">총 1시간 이내!</span>
+            </div>
+            <div className="flex items-center w-full max-w-lg justify-between mt-6 relative z-10 bg-white/60 p-4 rounded-2xl border border-blue-100">
+              {/* 가는 길 */}
+              <div className="flex flex-col items-center relative group">
+                <PersonStanding className="w-8 h-8 text-blue-500 mb-1" />
+                <ArrowRight className="w-5 h-5 text-blue-300 mb-1" />
+                <span className="text-xs font-bold text-blue-400">시속 4km</span>
+                <div className="mt-2 bg-blue-50 px-3 py-1 rounded-lg border border-blue-200 flex items-center">
+                  <Fraction top="x" bottom="4" className="text-blue-700 scale-90" />
+                  <span className="text-xs font-bold text-blue-700 ml-1">시간</span>
+                </div>
+                <div className="absolute -top-2 -left-2 bg-blue-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">1</div>
+              </div>
+              
+              <span className="text-blue-300 font-bold text-xl mx-1">+</span>
+
+              {/* 상점 */}
+              <div className="flex flex-col items-center relative group">
+                <Store className="w-8 h-8 text-orange-500 mb-1" />
+                <ShoppingBag className="w-5 h-5 text-orange-300 mb-1" />
+                <span className="text-xs font-bold text-orange-400">물건 사기</span>
+                <div className="mt-2 bg-orange-50 px-3 py-1 rounded-lg border border-orange-200 flex items-center">
+                  <span className="text-lg font-bold text-orange-700">6</span>
+                  <span className="text-xs font-bold text-orange-700 ml-1">분</span>
+                </div>
+                <div className="absolute -top-2 -left-2 bg-orange-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">2</div>
+              </div>
+
+              <span className="text-blue-300 font-bold text-xl mx-1">+</span>
+
+              {/* 오는 길 */}
+              <div className="flex flex-col items-center relative group">
+                <PersonStanding className="w-8 h-8 text-purple-500 mb-1" style={{ transform: 'scaleX(-1)' }} />
+                <ArrowRight className="w-5 h-5 text-purple-300 mb-1" style={{ transform: 'scaleX(-1)' }} />
+                <span className="text-xs font-bold text-purple-400">시속 5km</span>
+                <div className="mt-2 bg-purple-50 px-3 py-1 rounded-lg border border-purple-200 flex items-center">
+                  <Fraction top="x" bottom="5" className="text-purple-700 scale-90" />
+                  <span className="text-xs font-bold text-purple-700 ml-1">시간</span>
+                </div>
+                <div className="absolute -top-2 -right-2 bg-purple-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">3</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 mt-4 bg-white/80 px-4 py-2 rounded-full shadow-sm">
+               <span className="text-sm font-bold text-gray-500">이 모든 걸 합쳐서</span>
+               <span className="text-lg font-black text-blue-600">≤ 1시간</span>
+            </div>
+          </div>
+        );
+      case 4: // 결과 성공
+        return (
+          <div className="bg-pink-100/50 p-8 rounded-3xl mb-6 flex flex-col items-center relative overflow-hidden border border-pink-200">
+            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle,_#fb7185_2px,_transparent_2px)] [background-size:16px_16px]"></div>
+            <div className="flex items-end justify-center w-full max-w-md relative z-10">
+              <div className="flex flex-col items-center mr-4 relative">
+                <Train className="w-16 h-16 text-gray-700" />
+                 <Clock className="absolute -top-2 -right-2 w-6 h-6 text-green-500 bg-white rounded-full" />
+              </div>
+              <div className="flex flex-col items-center animate-bounce" style={{ animationDuration: '2s' }}>
+                <div className="relative">
+                  <PersonStanding className="w-12 h-12 text-pink-600" />
+                  <ShoppingBag className="absolute bottom-0 right-0 w-6 h-6 text-orange-500 bg-white rounded-full p-1 border border-orange-200" />
+                </div>
+                <div className="bg-white px-3 py-1 rounded-full border border-pink-200 text-xs font-bold text-pink-600 mt-2 shadow-sm">
+                  휴, 시간 맞춰 도착!
+                </div>
+              </div>
+            </div>
+             <div className="mt-6 flex items-center gap-2 bg-white px-5 py-3 rounded-2xl shadow-sm border border-pink-100">
+              <CheckCircle2 className="w-6 h-6 text-pink-500" />
+              <span className="text-lg font-bold text-gray-700">최대 거리: <span className="text-pink-600 text-2xl ml-1">2km</span></span>
+            </div>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const renderStep = () => {
+    switch (step) {
+      case 0: // 인트로
+        return (
+          <div className="space-y-6 animate-in fade-in duration-500">
+            <IllustrationScene step={0} />
+            <div className="bg-yellow-50 p-6 rounded-3xl border-2 border-yellow-200 shadow-sm">
+              <div className="flex items-center gap-2 mb-4 text-yellow-700 font-bold text-xl">
+                <Train className="w-6 h-6" />
+                <span>오늘의 도전 문제</span>
+              </div>
+              <p className="text-gray-700 leading-relaxed text-lg break-keep font-medium">
+                {problem.desc}
+              </p>
+            </div>
+            <button 
+              onClick={nextStep}
+              className="w-full py-4 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold rounded-2xl transition-all shadow-md flex items-center justify-center gap-2 text-lg"
+            >
+              단계별로 풀기 시작! <ArrowRight className="w-5 h-5" />
+            </button>
+          </div>
+        );
+
+      case 1: // 미지수 정하기
+        return (
+          <div className="space-y-6 animate-in slide-in-from-right duration-500">
+            <IllustrationScene step={1} />
+            <div className="bg-green-50 p-6 rounded-3xl border-2 border-green-200">
+              <h3 className="font-bold text-green-700 text-xl mb-4 flex items-center gap-2">
+                <span className="bg-green-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-sm">1</span>
+                미지수 정하기
+              </h3>
+              <p className="mb-6 text-gray-700 text-lg">우리가 구하려는 <strong>'역에서 상점까지의 거리'</strong>를 무엇으로 두면 좋을까요?</p>
+              <div className="flex gap-3">
+                <input 
+                  type="text"
+                  placeholder="보통 알파벳 하나를 써요"
+                  className="flex-1 p-4 rounded-xl border-2 border-green-200 focus:outline-none focus:border-green-400 transition-colors text-center text-xl font-bold"
+                  value={inputs.variable}
+                  onChange={(e) => setInputs({...inputs, variable: e.target.value})}
+                  onKeyPress={(e) => e.key === 'Enter' && checkAnswer(1)}
+                />
+                <button 
+                  onClick={() => checkAnswer(1)}
+                  className="px-8 bg-green-500 text-white font-bold rounded-xl hover:bg-green-600 transition-colors shadow-sm"
+                >
+                  확인
+                </button>
+              </div>
+              <p className="mt-4 text-sm text-green-600 bg-green-100/50 p-3 rounded-lg border border-green-200">
+                💡 <strong>힌트:</strong> 수학에서는 보통 모르는 값을 <span className="text-lg font-bold italic">x</span>로 정해요!
+              </p>
+            </div>
+          </div>
+        );
+
+      case 2: // 부등식 세우기
+        return (
+          <div className="space-y-6 animate-in slide-in-from-right duration-500">
+            <IllustrationScene step={2} />
+            <div className="bg-blue-50 p-6 rounded-3xl border-2 border-blue-200">
+              <h3 className="font-bold text-blue-700 text-xl mb-4 flex items-center gap-2">
+                <span className="bg-blue-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-sm">2</span>
+                부등식 세우기
+              </h3>
+              <div className="space-y-4 text-gray-700">
+                <div className="bg-white p-5 rounded-2xl border-2 border-blue-100 shadow-sm flex flex-col gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-blue-500">🏃</span>
+                    <span>가는 시간:</span>
+                    <Fraction top="x" bottom="4" className="text-blue-600 scale-110" />
+                    <span>시간</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-blue-500">🏃</span>
+                    <span>오는 시간:</span>
+                    <Fraction top="x" bottom="5" className="text-blue-600 scale-110" />
+                    <span>시간</span>
+                  </div>
+                </div>
+
+                <div className="bg-white p-5 rounded-2xl border-2 border-blue-100 shadow-sm">
+                  <p className="font-bold text-blue-600 mb-4 flex items-center gap-2 underline decoration-blue-200 underline-offset-4">
+                    🛍️ 물건 사는 시간(6분)을 '시간'으로 바꾸기
+                  </p>
+                  
+                  <div className="flex flex-wrap items-center justify-center gap-4 bg-blue-50 p-6 rounded-2xl border border-blue-100">
+                    <div className="flex items-center gap-2 text-lg font-bold">
+                      <Fraction top="6" bottom="60" /> 
+                      <span className="text-blue-300">=</span>
+                    </div>
+                    
+                    {/* 분수 입력기 인터페이스 */}
+                    <div className="flex items-center gap-3">
+                      <FractionInput 
+                        numValue={inputs.shopNum}
+                        denValue={inputs.shopDen}
+                        onNumChange={(val) => setInputs({...inputs, shopNum: val})}
+                        onDenChange={(val) => setInputs({...inputs, shopDen: val})}
+                      />
+                      <span className="font-bold text-gray-400">시간</span>
+                    </div>
+
+                    <button 
+                      onClick={() => checkAnswer(2)}
+                      className="ml-2 px-6 py-4 bg-blue-500 text-white font-bold rounded-2xl hover:bg-blue-600 shadow-md active:translate-y-1 transition-all"
+                    >
+                      입력 완료
+                    </button>
+                  </div>
+                  <p className="text-xs text-blue-400 mt-3 text-center">💡 6/60을 가장 간단한 분수(기약분수)로 약분해서 입력해 보세요!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 3: // 부등식 풀기
+        return (
+          <div className="space-y-6 animate-in slide-in-from-right duration-500">
+            {/* 풀이 단계는 수식에 집중하기 위해 그림 생략 */}
+            <div className="bg-purple-50 p-6 rounded-3xl border-2 border-purple-200">
+              <h3 className="font-bold text-purple-700 text-xl mb-4 flex items-center gap-2">
+                <span className="bg-purple-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-sm">3</span>
+                부등식 풀기
+              </h3>
+              <div className="bg-white p-6 rounded-2xl border-2 border-purple-100 mb-6 text-center shadow-sm">
+                <div className="flex items-center justify-center gap-2 text-xl font-bold text-purple-600">
+                  <Fraction top="x" bottom="4" /> + <Fraction top="x" bottom="5" /> + <Fraction top="1" bottom="10" /> ≤ 1
+                </div>
+              </div>
+              <p className="text-gray-600 mb-4 break-keep">분모를 없애기 위해 양변에 <strong>최소공배수 20</strong>을 곱해봐요!</p>
+              <div className="bg-purple-100/50 p-5 rounded-2xl text-lg space-y-2 mb-6 border border-purple-200 font-mono">
+                <p>5x + 4x + 2 ≤ 20</p>
+                <p>9x ≤ 18</p>
+                <p className="font-bold text-purple-700 text-2xl">x ≤ ?</p>
+              </div>
+              <div className="flex gap-3">
+                <input 
+                  type="number"
+                  placeholder="최종 x"
+                  className="flex-1 p-4 rounded-xl border-2 border-purple-200 focus:outline-none focus:border-purple-400 text-center text-2xl font-bold"
+                  value={inputs.result}
+                  onChange={(e) => setInputs({...inputs, result: e.target.value})}
+                  onKeyPress={(e) => e.key === 'Enter' && checkAnswer(3)}
+                />
+                <button 
+                  onClick={() => checkAnswer(3)}
+                  className="px-8 bg-purple-500 text-white font-bold rounded-xl hover:bg-purple-600 shadow-sm"
+                >
+                  결과 확인
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 4: // 결과
+        return (
+          <div className="text-center space-y-8 animate-in zoom-in duration-500 pb-10">
+            <IllustrationScene step={4} />
+            <div className="bg-pink-50 p-10 rounded-[2.5rem] border-2 border-pink-200 shadow-xl relative top-[-40px] pt-16">
+              
+              <h2 className="text-4xl font-black text-pink-600 mb-4">미션 컴플리트!</h2>
+              <p className="text-gray-700 text-xl mb-8 break-keep leading-relaxed">
+                수아는 역에서 최대 <strong className="text-pink-600 text-3xl">2km</strong><br/> 떨어진 상점까지 다녀올 수 있어요!
+              </p>
+              <div className="bg-white p-6 rounded-3xl text-left border-2 border-pink-100 shadow-sm">
+                <p className="text-pink-500 font-bold mb-3 text-lg flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5" /> 마지막 검산 결과:
+                </p>
+                <div className="text-gray-600 space-y-3 leading-relaxed font-medium">
+                  <div className="flex items-center gap-2">• 갈 때: <Fraction top="2" bottom="4" /> 시간 <span className="text-xs text-gray-400">(30분)</span></div>
+                  <div className="flex items-center gap-2">• 올 때: <Fraction top="2" bottom="5" /> 시간 <span className="text-xs text-gray-400">(24분)</span></div>
+                  <div className="flex items-center gap-2">• 쇼핑: <Fraction top="1" bottom="10" /> 시간 <span className="text-xs text-gray-400">(6분)</span></div>
+                  <div className="h-px bg-pink-100 my-2"></div>
+                  <p className="font-bold text-gray-800 text-center bg-pink-50 p-2 rounded-lg">30분 + 24분 + 6분 = 60분 (딱 1시간!)</p>
+                </div>
+              </div>
+            </div>
+            <button 
+              onClick={reset}
+              className="px-10 py-4 bg-gray-800 text-white font-bold rounded-2xl flex items-center gap-3 mx-auto hover:bg-gray-700 transition-all shadow-lg active:scale-95 relative top-[-20px]"
+            >
+              <RefreshCcw className="w-6 h-6" /> 처음부터 다시 하기
+            </button>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#fefdf8] p-4 md:p-10 font-sans text-gray-800 selection:bg-yellow-200">
+      <div className="max-w-2xl mx-auto">
+        {/* Header */}
+        <header className="flex justify-between items-center mb-10 bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="p-3 bg-yellow-400 rounded-2xl shadow-inner">
+              <Clock className="w-7 h-7 text-yellow-900" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black tracking-tight text-gray-900">부등식 마스터</h1>
+              <p className="text-xs text-gray-500 font-bold uppercase tracking-widest">Inequality Mission</p>
+            </div>
+          </div>
+          <button 
+            onClick={reset} 
+            className="p-3 hover:bg-gray-100 rounded-2xl transition-all group"
+          >
+            <Home className="w-6 h-6 text-gray-400 group-hover:text-gray-600" />
+          </button>
+        </header>
+
+        {/* Progress Stepper */}
+        <div className="flex items-center justify-between mb-10 px-2 relative">
+           {/* Background Line */}
+           <div className="absolute left-0 right-0 h-1 bg-gray-200 -z-0 rounded-full top-5">
+            <div 
+              className="h-full bg-yellow-400 transition-all duration-700" 
+              style={{ width: `${Math.min((step / 4) * 100, 100)}%` }}
+            />
+          </div>
+
+          {[0, 1, 2, 3, 4].map((num) => (
+            <div key={num} className="flex flex-col items-center gap-2 relative z-10">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all border-2 ${
+                step >= num 
+                ? 'bg-yellow-400 border-yellow-500 text-yellow-900 shadow-md scale-110' 
+                : 'bg-white border-gray-200 text-gray-400'
+              }`}>
+                {step > num ? <CheckCircle2 className="w-6 h-6" /> : num + 1}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Main Content */}
+        <main className="relative min-h-[400px]">
+          {renderStep()}
+          
+          {/* Feedback Toast */}
+          {showFeedback && (
+            <div className={`fixed bottom-10 left-1/2 -translate-x-1/2 px-10 py-4 rounded-3xl font-bold shadow-2xl animate-in slide-in-from-bottom-10 duration-300 flex items-center gap-3 z-50 ${
+              showFeedback === 'success' 
+              ? 'bg-green-500 text-white border-b-4 border-green-700' 
+              : 'bg-red-500 text-white border-b-4 border-red-700'
+            }`}>
+              {showFeedback === 'success' ? (
+                <><CheckCircle2 className="w-6 h-6" /> 아주 잘했어요! 다음으로 가볼까요?</>
+              ) : (
+                <><AlertCircle className="w-6 h-6" /> 정답이 아니에요. 다시 한번 계산해볼까요?</>
+              )}
+            </div>
+          )}
+        </main>
+
+        {/* Mascot */}
+        <div className="fixed bottom-6 right-6 hidden lg:flex flex-col items-end gap-3 opacity-90">
+          <div className="bg-white p-5 rounded-3xl border-2 border-yellow-200 shadow-lg relative max-w-[200px]">
+            <p className="text-sm font-bold text-yellow-700 leading-tight italic text-center">
+              "그림을 보면서 상황을 상상해봐!<br/>화이팅! 🦒"
+            </p>
+            <div className="absolute -bottom-2 right-8 w-4 h-4 bg-white border-b-2 border-r-2 border-yellow-200 rotate-45"></div>
+          </div>
+          <div className="text-7xl drop-shadow-md">🦒</div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
